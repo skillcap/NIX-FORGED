@@ -16,11 +16,12 @@ in
 
     kernelBranch = lib.mkOption {
       type = lib.types.enum [
-        "lts"
-        "latest"
+        "cachy-lts"
+        "cachy-latest"
+        "zen"
       ];
-      default = "lts";
-      description = "CachyOS kernel release stream (lts or latest).";
+      default = "cachy-lts";
+      description = "Kernel stream: CachyOS (cachy-lts, cachy-latest) or Nixpkgs Zen (zen).";
     };
 
     cpuVendor = lib.mkOption {
@@ -61,9 +62,12 @@ in
               "flakes"
             ];
             auto-optimise-store = true;
-            # Throttle the laptop's local builds to avoid OOM; other profiles stay unlimited.
+            # Laptop (N0M4D, 16 GiB): cap per-job parallelism at 4 cores and
+            # allow 2 concurrent jobs, so small derivations overlap without
+            # risking OOM on the heavy kernel-module builds. Other profiles
+            # stay unlimited.
             cores = if config.host.profile == "laptop" then 4 else 0;
-            max-jobs = if config.host.profile == "laptop" then 1 else "auto";
+            max-jobs = if config.host.profile == "laptop" then 2 else "auto";
             http-connections = 128;
             max-substitution-jobs = 128;
             substituters = [
@@ -125,6 +129,10 @@ in
         boot.kernelPackages =
           if config.host.profile == "server" then
             pkgs.linuxPackages_hardened
+          else if cfg.kernelBranch == "zen" then
+            # Nixpkgs Zen kernel: Hydra-built, served from cache.nixos.org.
+            # No CachyOS input, no local compilation.
+            pkgs.linuxPackages_zen
           else
             let
               # CachyOS uses the -zen4 package target for both Zen 4 and Zen 5 CPUs
@@ -142,8 +150,11 @@ in
                 else
                   "native";
 
+              # Strip the "cachy-" prefix for the upstream package names.
+              cachyStream = if cfg.kernelBranch == "cachy-latest" then "latest" else "lts";
+
               rawKernel =
-                inputs.nix-cachyos-kernel.packages.${pkgs.stdenv.hostPlatform.system}."linux-cachyos-${cfg.kernelBranch}-lto${archSuffix}";
+                inputs.nix-cachyos-kernel.packages.${pkgs.stdenv.hostPlatform.system}."linux-cachyos-${cachyStream}-lto${archSuffix}";
 
               optimizedKernel = rawKernel.overrideAttrs (old: {
                 modDirVersion = "${old.version}-cachyos-custom";
@@ -158,7 +169,7 @@ in
             if cfg.compileLocally then
               cachyHelpers.kernelModuleLLVMOverride (pkgs.linuxKernel.packagesFor optimizedKernel)
             else
-              inputs.nix-cachyos-kernel.legacyPackages.${pkgs.stdenv.hostPlatform.system}."linuxPackages-cachyos-${cfg.kernelBranch}-lto${archSuffix}";
+              inputs.nix-cachyos-kernel.legacyPackages.${pkgs.stdenv.hostPlatform.system}."linuxPackages-cachyos-${cachyStream}-lto${archSuffix}";
 
         # --- AppImage & Flatpak Support ---
         programs.appimage = {
@@ -198,23 +209,33 @@ in
           "nvidia-drm.fbdev=1"
         ];
 
-        # Override the .open sub-attribute on nvidiaPackages.beta when using the 7.2+ latest branch
-        hardware.nvidia.package = lib.mkIf (cfg.kernelBranch == "latest") (
+        # 7.2+ kernels (Zen, and cachy-latest): the 595 driver branch
+        # (beta/stable) cannot build against them (linux/of_gpio.h removed).
+        # Zen uses the 615 branch, which supports 7.2 natively. cachy-latest
+        # keeps beta with the CachyOS 7.2 patch. cachy-lts hosts
+        # keep the unpatched beta from modules/hardware/nvidia.nix.
+        hardware.nvidia.package = lib.mkIf (cfg.kernelBranch == "zen" || cfg.kernelBranch == "cachy-latest") (
           let
-            baseNvidia = config.boot.kernelPackages.nvidiaPackages.beta;
+            baseNvidia =
+              if cfg.kernelBranch == "zen" then
+                config.boot.kernelPackages.nvidiaPackages.latest
+              else
+                config.boot.kernelPackages.nvidiaPackages.beta;
           in
           lib.mkForce (
-            baseNvidia
-            // {
-              open = baseNvidia.open.overrideAttrs (old: {
-                patches = (old.patches or [ ]) ++ [
-                  (pkgs.fetchpatch {
-                    url = "https://raw.githubusercontent.com/CachyOS/CachyOS-PKGBUILDS/master/nvidia/nvidia-utils/0001-make-Add-support-for-7.2-Kernel.patch";
-                    hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; # Replace via nix-prefetch-url if switching to latest
-                  })
-                ];
-              });
-            }
+            if cfg.kernelBranch == "zen" then
+              baseNvidia
+            else
+              baseNvidia // {
+                open = baseNvidia.open.overrideAttrs (old: {
+                  patches = (old.patches or [ ]) ++ [
+                    (pkgs.fetchpatch {
+                      url = "https://raw.githubusercontent.com/CachyOS/CachyOS-PKGBUILDS/master/nvidia/nvidia-utils/0001-make-Add-support-for-7.2-Kernel.patch";
+                      hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; # Replace via nix-prefetch-url if switching to cachy-latest
+                    })
+                  ];
+                });
+              }
           )
         );
       })

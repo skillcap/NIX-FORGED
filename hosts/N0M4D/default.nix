@@ -13,7 +13,7 @@
     enable = true;
     cpuVendor = "intel";
     cpuOptimization = "generic";
-    kernelBranch = "lts";
+    kernelBranch = "zen";
     compileLocally = false;
     largeMemory = false;
   };
