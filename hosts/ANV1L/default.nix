@@ -12,6 +12,9 @@
   modules.core.boot.kernelBranch = "cachy-latest";
   modules.core.boot.compileLocally = true;
   modules.hardware.RTX-5090-OC.enable = true;
+  modules.core.boot.hasNvidia = true; # RTX 5090
+  modules.hardware.nvidia.enable = true;
+  modules.desktop.gaming.ccdTopology = true; # 9950X3D
   nixpkgs.config = {
     allowUnfree = true;
   };

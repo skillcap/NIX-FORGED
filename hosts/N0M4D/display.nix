@@ -2,24 +2,25 @@
 
 {
   home-manager.users.skill = {
-    xdg.configFile."hypr-host/host.conf".text = ''
-      # ==============================
-      # HYPRLAND MONITOR CONFIGURATION
-      # ==============================
-      # Single 4K Laptop Display
-      monitor=eDP-1, 3840x2160@60, 0x0, 1.5
+    wayland.windowManager.hyprland.configType = "lua";
 
-      workspace = 1, monitor:eDP-1, default:true
+    xdg.configFile."hypr-host/host.lua".text = ''
+      -- Single 4K laptop display (eDP-1)
+      hl.monitor({ output = "eDP-1", mode = "3840x2160@60", position = "0x0", scale = 1.5 })
 
-      render {
-          direct_scanout = 3
-          cm_fs_passthrough = 1
-      }
+      hl.workspace_rule({ workspace = "1", monitor = "eDP-1", default = true })
 
-      misc {
+      hl.config({
+        render = {
+          -- Was direct_scanout = 3 in the old INI; current Hyprland caps it at 2 ("auto").
+          direct_scanout = 2
+        },
+        misc = {
           vrr = 2
-          vfr = true
-      }
+        }
+      })
+      -- Dropped from the old INI: cm_fs_passthrough (removed upstream) and
+      -- misc.vfr (now debug:vfr, default true).
     '';
   };
 }

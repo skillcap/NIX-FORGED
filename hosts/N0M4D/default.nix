@@ -16,7 +16,10 @@
     kernelBranch = "zen";
     compileLocally = false;
     largeMemory = false;
+    hasNvidia = true; # Mobile RTX 3060
   };
+  modules.hardware.nvidia.enable = true;
+  modules.desktop.gaming.ccdTopology = false; # Intel laptop, no 9950X3D CCDs
   nixpkgs.config.allowUnfree = true;
 
   # opencode (pre-built) stays available; local Ollama is disabled so nothing LLM-related builds.

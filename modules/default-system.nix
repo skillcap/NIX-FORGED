@@ -27,7 +27,7 @@
         compileLocally = lib.mkDefault false;
         cpuVendor = lib.mkDefault "amd";
         cpuOptimization = lib.mkDefault "generic"; # "generic" "zen3" "zen4"
-        hasNvidia = lib.mkDefault (config.host.profile != "server");
+        hasNvidia = lib.mkDefault false; # Opt-in per host (both hosts set it explicitly)
         largeMemory = lib.mkDefault (config.host.profile == "desktop" || config.host.profile == "server");
       };
       fonts.enable = lib.mkDefault (config.host.profile != "server");
@@ -35,7 +35,10 @@
     };
 
     modules.desktop = {
-      gaming.enable = lib.mkDefault (config.host.profile != "server");
+      gaming = {
+        enable = lib.mkDefault (config.host.profile != "server");
+        ccdTopology = lib.mkDefault false; # 9950X3D only; hosts set explicitly
+      };
       hyprland-system.enable = lib.mkDefault (config.host.profile != "server");
     };
 
@@ -45,7 +48,7 @@
 
     modules.hardware = {
       audio.enable = lib.mkDefault (config.host.profile != "server");
-      nvidia.enable = lib.mkDefault (config.host.profile != "server");
+      nvidia.enable = lib.mkDefault false; # Opt-in per host (both hosts set it explicitly)
       RTX-5090-OC.enable = lib.mkDefault false;
     };
   };
