@@ -71,11 +71,13 @@ in
               "https://cache.lantian.pub/lantian"
               "https://cache.xinux.uz"
               "https://cache.numtide.com"
+              "https://nix-cache.duxlabs.dev"
             ];
             trusted-public-keys = [
               "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
               "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
               "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+              "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
             ];
           };
         };
