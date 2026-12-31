@@ -106,9 +106,6 @@ in
         # --- Base Kernel Params ---
         boot.kernelParams = [
           "split_lock_detect=off"
-          "transparent_hugepage=madvise"
-          "tsc=reliable"
-          "clocksource=tsc"
         ];
 
         boot.kernel.sysctl = {
@@ -117,6 +114,8 @@ in
           "net.core.default_qdisc" = "fq";
           "net.ipv4.tcp_congestion_control" = "bbr";
           "net.ipv4.tcp_fastopen" = 3;
+          "net.core.netdev_max_backlog" = 4096;
+          "fs.file-max" = 2097152;
         };
 
         boot.kernelModules = [
@@ -124,6 +123,20 @@ in
           "ntsync"
           "sg"
         ];
+
+        systemd.tmpfiles.rules = [
+          "w! /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise"
+          "w! /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none - - - - 409"
+        ];
+
+        services.udev.extraRules = ''
+          # HDD
+          ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+          # SSD
+          ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+          # NVMe SSD
+          ACTION=="add|change", KERNEL=="nvme[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="none"
+        '';
 
         # --- Dynamic Kernel Selection ---
         boot.kernelPackages =
@@ -156,12 +169,16 @@ in
               rawKernel =
                 inputs.nix-cachyos-kernel.packages.${pkgs.stdenv.hostPlatform.system}."linux-cachyos-${cachyStream}-lto${archSuffix}";
 
-              optimizedKernel = rawKernel.overrideAttrs (old: {
+              configuredKernel = rawKernel.override {
+                bbr3 = true;
+              };
+
+              optimizedKernel = configuredKernel.overrideAttrs (old: {
                 modDirVersion = "${old.version}-cachyos-custom";
                 NIX_ENFORCE_NO_NATIVE = 0;
                 preConfigure = (old.preConfigure or "") + ''
-                  export KCFLAGS="$KCFLAGS -march=${marchFlag} -O3 -pipe"
-                  export KCPPFLAGS="$KCPPFLAGS -march=${marchFlag} -O3 -pipe"
+                  export KCFLAGS="$KCFLAGS -march=${marchFlag} -pipe"
+                  export KCPPFLAGS="$KCPPFLAGS -march=${marchFlag} -pipe"
                 '';
                 separateDebugInfo = false;
               });
@@ -229,6 +246,7 @@ in
           "vm.watermark_scale_factor" = 125;
           "vm.dirty_bytes" = 268435456; # 256MB cap before async writeback
           "vm.dirty_background_bytes" = 67108864; # 64MB background writeback trigger
+          "vm.page-cluster" = 0;
         };
       })
 
@@ -256,8 +274,6 @@ in
           "nowatchdog"
           "nmi_watchdog=0"
           "nosoftlockup"
-          "preempt=full"
-          "threadirqs"
           "skew_tick=1"
           "workqueue.power_efficient=false"
         ]
@@ -268,6 +284,11 @@ in
         boot.kernel.sysctl = {
           "vm.compaction_proactiveness" = 0;
         };
+
+        boot.blacklistedKernelModules = [
+          "sp5100_tco"
+          "iTCO_wdt"
+        ];
 
         # Use powersave governor when amd_pstate=active is enabled so EPP controls per-core boost
         powerManagement.cpuFreqGovernor =
@@ -283,6 +304,10 @@ in
         ];
 
         powerManagement.cpuFreqGovernor = "powersave";
+
+        boot.kernel.sysctl = {
+          "vm.page-cluster" = lib.mkDefault 0;
+        };
 
         # mkDefault so the largeMemory block can still win on a laptop if ever enabled.
         zramSwap = {
