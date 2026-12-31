@@ -5,7 +5,7 @@ let
     pname = "nvidia_oc";
     version = "0.1.24";
     src = inputs.nvidia-oc-src;
-    cargoHash = "sha256-e6cX9P5dHDOLS06Bx1VuMpH/ilcpyFnHpttG7DDwz8U=";
+    cargoHash = "sha256-lxQWGNTxozOmkNpOyxokhnY9fwxE6sFr+GiE4reMq5w=";
   };
 in
   {
