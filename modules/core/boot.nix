@@ -55,7 +55,6 @@ in
       {
         # --- Base Configuration ---
         nix = {
-          package = pkgs.lix;
           settings = {
             experimental-features = [
               "nix-command"
@@ -78,6 +77,14 @@ in
               "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
               "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
             ];
+          };
+        };
+
+        iets = {
+          package = inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          classic = {
+            enable = true;
+            nix = pkgs.lix;
           };
         };
 
