@@ -16,6 +16,7 @@
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     # Pre-built LLM agent binaries (opencode). No `inputs.nixpkgs.follows`.
     llm-agents.url = "github:numtide/llm-agents.nix";
+    iets.url = "github:numtide/iets";
     sops-nix.url = "github:Mic92/sops-nix";
 
     home-manager = {
@@ -62,6 +63,7 @@
       dank-greeter,
       sops-nix,
       disko,
+      iets,
       ...
     }@inputs:
     {
@@ -77,6 +79,7 @@
           sops-nix.nixosModules.sops
           dms.nixosModules.dank-material-shell
           dank-greeter.nixosModules.default
+          iets.nixosModules.default
 
           {
             home-manager.extraSpecialArgs = { inherit inputs; };
@@ -101,6 +104,7 @@
           sops-nix.nixosModules.sops
           dms.nixosModules.dank-material-shell
           dank-greeter.nixosModules.default
+          iets.nixosModules.default
 
           {
             home-manager.extraSpecialArgs = { inherit inputs; };
