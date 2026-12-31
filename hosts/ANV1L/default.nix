@@ -9,7 +9,7 @@
 
   host.profile = "desktop";
   modules.core.boot.cpuOptimization = "zen5";
-  modules.core.boot.kernelBranch = "cachy-lts";
+  modules.core.boot.kernelBranch = "cachy-latest";
   modules.core.boot.compileLocally = true;
   modules.hardware.RTX-5090-OC.enable = true;
   nixpkgs.config = {

@@ -8,7 +8,6 @@ let
     export WINE_CPU_TOPOLOGY="16:0,1,2,3,4,5,6,7,16,17,18,19,20,21,22,23"
     export PROTON_ENABLE_NVAPI=1
     export DXVK_ENABLE_NVAPI=1
-    export DXVK_NVAPI_VKREFLEX=1
     export PROTON_LOCAL_SHADER_CACHE=1
     export PROTON_USE_NTSYNC=1
     export PROTON_DLSS_UPGRADE=1
@@ -74,7 +73,6 @@ in
           MANGOHUD_CONFIG = mangoConfig;
           PROTON_ENABLE_NVAPI = "1";
           DXVK_ENABLE_NVAPI = "1";
-          DXVK_NVAPI_VKREFLEX = "1";
           PROTON_LOCAL_SHADER_CACHE = "1";
           PROTON_USE_NTSYNC = "1";
           PROTON_DLSS_UPGRADE = "1";

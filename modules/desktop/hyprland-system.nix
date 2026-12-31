@@ -1,4 +1,4 @@
-{ pkgs, inputs, lib, config, ... }:
+{ pkgs, lib, config, ... }:
 
 {
   options = {
@@ -17,8 +17,6 @@
 
     programs.dux-shell = {
       enable = true;
-      quickshell.package = inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.quickshell;
-
       systemd = {
         enable = true;
         restartIfChanged = true;

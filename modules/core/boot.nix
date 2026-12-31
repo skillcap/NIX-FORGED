@@ -202,42 +202,12 @@ in
         ];
       }
 
-      # --- Graphics & Out-of-Tree Driver Patching ---
+      # --- Graphics ---
       (lib.mkIf cfg.hasNvidia {
         boot.kernelParams = [
           "nvidia-drm.modeset=1"
           "nvidia-drm.fbdev=1"
         ];
-
-        # 7.2+ kernels (Zen, and cachy-latest): the 595 driver branch
-        # (beta/stable) cannot build against them (linux/of_gpio.h removed).
-        # Zen uses the 615 branch, which supports 7.2 natively. cachy-latest
-        # keeps beta with the CachyOS 7.2 patch. cachy-lts hosts
-        # keep the unpatched beta from modules/hardware/nvidia.nix.
-        hardware.nvidia.package = lib.mkIf (cfg.kernelBranch == "zen" || cfg.kernelBranch == "cachy-latest") (
-          let
-            baseNvidia =
-              if cfg.kernelBranch == "zen" then
-                config.boot.kernelPackages.nvidiaPackages.latest
-              else
-                config.boot.kernelPackages.nvidiaPackages.beta;
-          in
-          lib.mkForce (
-            if cfg.kernelBranch == "zen" then
-              baseNvidia
-            else
-              baseNvidia // {
-                open = baseNvidia.open.overrideAttrs (old: {
-                  patches = (old.patches or [ ]) ++ [
-                    (pkgs.fetchpatch {
-                      url = "https://raw.githubusercontent.com/CachyOS/CachyOS-PKGBUILDS/master/nvidia/nvidia-utils/0001-make-Add-support-for-7.2-Kernel.patch";
-                      hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; # Replace via nix-prefetch-url if switching to cachy-latest
-                    })
-                  ];
-                });
-              }
-          )
-        );
       })
 
       # --- Large Memory Optimizations ---
