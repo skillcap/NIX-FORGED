@@ -11,7 +11,6 @@
     bacon
     mold
     rustc
-    rusty-man
     beamPackages.elixir
     beam.packages.erlang.erlang
     nodejs
