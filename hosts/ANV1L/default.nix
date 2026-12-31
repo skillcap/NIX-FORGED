@@ -17,9 +17,18 @@
 
   modules.services.ai = {
     enable = true;
-    localLlm = {
+    localLlm.enable = false;
+    basalt = {
       enable = true;
-      acceleration = "cuda";
+      # Do not grab VRAM on boot; start manually with:
+      #   sudo systemctl start podman-basalt.service
+      autoStart = false;
+      user = "skill";
+      dataDir = "/home/skill/.local/share/basalt/data";
+      modelsDir = "/home/skill/.local/share/basalt/models";
+      maxRunning = 2;
+      kv = "fp16";
+      vramReserveMiB = 800;
     };
   };
 
